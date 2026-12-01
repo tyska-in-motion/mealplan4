@@ -1411,19 +1411,16 @@ export class DatabaseStorage implements IStorage {
         throw new Error("Cofnięcie jest dostępne tylko dla posiłków rozliczonych w całości.");
       }
 
-      // Backward compatibility for meals marked as eaten before undo snapshots
-      // were introduced. Restore only entries that still retain their recipe
-      // identity; split/partial meals have no recipe identity and must not be
-      // "restored" by merely flipping the eaten flag.
+      // Full consumption only changes isEaten; it does not split or scale
+      // the meal. Therefore legacy full-consumption entries can be safely
+      // restored by clearing the flag even when they have no recipe identity.
+      // Partial-consumption entries are rejected above via originalDishPercentage.
       if (!snapshot?.entry) {
-        if (current.recipeId != null || current.recipeSnapshot != null) {
-          const [restoredLegacyEntry] = await tx.update(mealEntries)
-            .set({ isEaten: false })
-            .where(eq(mealEntries.id, id))
-            .returning();
-          return restoredLegacyEntry ?? null;
-        }
-        return null;
+        const [restoredLegacyEntry] = await tx.update(mealEntries)
+          .set({ isEaten: false })
+          .where(eq(mealEntries.id, id))
+          .returning();
+        return restoredLegacyEntry ?? null;
       }
 
       if (snapshot.leftoverId != null) {
