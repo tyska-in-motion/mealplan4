@@ -2174,7 +2174,7 @@ export default function Dashboard() {
             </div>}
             {ratingMeal?.recipeId && <div className="space-y-2">
               <p className="text-sm font-medium">Ocena posiłku (opcjonalnie)</p>
-              <div className="flex gap-1">{[1,2,3,4,5].map((rating) => <Button key={rating} type="button" size="icon" variant="ghost" disabled={isSavingMealRating} aria-label={`Oceń na ${rating}`} onClick={() => setSelectedMealRating(rating)}><Star className={cn("h-6 w-6", selectedMealRating !== null && rating <= selectedMealRating ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} /></Button>)}</div>
+              <div className="grid grid-cols-5 gap-1">{Array.from({ length: 10 }, (_, index) => index + 1).map((rating) => <Button key={rating} type="button" size="icon" variant="ghost" className="h-9 w-9" disabled={isSavingMealRating} aria-label={`Oceń na ${rating} na 10`} onClick={() => setSelectedMealRating(rating)}><Star className={cn("h-6 w-6", selectedMealRating !== null && rating <= selectedMealRating ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} /></Button>)}</div>
             </div>}
           </div>
           <DialogFooter className="sm:justify-between">
