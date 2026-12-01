@@ -996,14 +996,14 @@ ${imageSource ? '<div class="hero"><img id="recipe-photo" src="' + escapeRecipeC
               </div>
             )}
             {mealEntryRating !== null && mealEntryRating !== undefined && (
-              <div className="mt-2 flex items-center gap-1.5 text-sm" aria-label={`Ocena ${mealEntryRating} na 5 gwiazdek`}>
+              <div className="mt-2 flex items-center gap-1.5 text-sm" aria-label={`Ocena ${mealEntryRating} na 10 gwiazdek`}>
                 <span className="text-xs text-muted-foreground">Ocena {mealEntryRatingPerson || "tej porcji"}:</span>
                 <span className="flex items-center gap-0.5">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star key={star} className={star <= mealEntryRating ? "h-4 w-4 fill-amber-400 text-amber-500" : "h-4 w-4 text-muted-foreground/30"} />
                   ))}
                 </span>
-                <span className="font-semibold tabular-nums">{mealEntryRating}/5</span>
+                <span className="font-semibold tabular-nums">{mealEntryRating}/10</span>
               </div>
             )}
             <div className="flex gap-2 mt-2 text-muted-foreground flex-wrap">
