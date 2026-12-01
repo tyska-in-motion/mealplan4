@@ -449,7 +449,7 @@ export async function registerRoutes(
       const entryId = Number(item?.mealEntryId);
       const recipeId = Number(item?.recipeId);
       const rating = Number(item?.rating);
-      if (!Number.isInteger(entryId) || entryId <= 0 || !Number.isInteger(recipeId) || recipeId <= 0 || !Number.isFinite(rating) || rating < 1 || rating > 5) continue;
+      if (!Number.isInteger(entryId) || entryId <= 0 || !Number.isInteger(recipeId) || recipeId <= 0 || !Number.isFinite(rating) || rating < 1 || rating > 10) continue;
       const previous = latestRatingByEntry.get(entryId);
       if (!previous || String(item?.createdAt || "") > String(previous?.createdAt || "")) {
         latestRatingByEntry.set(entryId, item);
@@ -1202,7 +1202,7 @@ export async function registerRoutes(
       const entryId = Number(item?.mealEntryId);
       const recipeId = Number(item?.recipeId);
       const rating = Number(item?.rating);
-      if (!entryId || !recipeId || rating < 1 || rating > 5) continue;
+      if (!entryId || !recipeId || rating < 1 || rating > 10) continue;
       const previous = latestByEntry.get(entryId);
       if (!previous || String(item?.createdAt || "") > String(previous?.createdAt || "")) {
         latestByEntry.set(entryId, item);
@@ -1243,7 +1243,7 @@ export async function registerRoutes(
   app.post("/api/meal-plan/entry/:id/rating", async (req, res) => {
     try {
       const id = Number(req.params.id);
-      const input = z.object({ rating: z.number().int().min(1).max(5) }).parse(req.body);
+      const input = z.object({ rating: z.number().int().min(1).max(10) }).parse(req.body);
       const entry = await storage.getMealEntryById(id);
       if (!entry) return res.status(404).json({ message: "Nie znaleziono wpisu posiłku" });
       if (!entry.recipeId) return res.status(400).json({ message: "Oceny można przypisywać tylko przepisom." });
@@ -1272,7 +1272,7 @@ export async function registerRoutes(
       const id = Number(req.params.id);
       const input = z.object({
         eatenPercentage: z.number().int().min(1).max(100),
-        rating: z.number().int().min(1).max(5).nullable().optional(),
+        rating: z.number().int().min(1).max(10).nullable().optional(),
         leftoverDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       }).parse(req.body || {});
       const entry: any = await storage.getMealEntryById(id);
@@ -2164,7 +2164,7 @@ export async function registerRoutes(
       const rating = Number(item?.rating);
       const ratingDate = String(item?.date || "").slice(0, 10);
       const person = item?.person === "B" ? "B" : item?.person === "A" ? "A" : null;
-      if (!Number.isInteger(recipeId) || recipeId <= 0 || !person || !Number.isInteger(rating) || rating < 1 || rating > 5) continue;
+      if (!Number.isInteger(recipeId) || recipeId <= 0 || !person || !Number.isInteger(rating) || rating < 1 || rating > 10) continue;
       if (ratingDate < startDate || ratingDate > date) continue;
       const byPerson = ratingsByRecipeAndPerson.get(recipeId) || { A: [], B: [] };
       byPerson[person].push({ rating, date: ratingDate });
@@ -2274,7 +2274,7 @@ export async function registerRoutes(
       const input = z.object({
         recipeId: z.number().int().positive(),
         action: z.enum(["LIKE", "DISLIKE", "TOO_OFTEN", "HIDE", "CLEAR"]),
-        rating: z.number().int().min(1).max(5).nullable().optional(),
+        rating: z.number().int().min(1).max(10).nullable().optional(),
       }).parse(req.body);
       const current = await storage.getAppState("recipe-recommendation-feedback");
       const rows = Array.isArray(current) ? current : [];
