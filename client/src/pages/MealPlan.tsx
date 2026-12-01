@@ -657,7 +657,7 @@ export default function MealPlan({ mode = "plan" }: { mode?: "plan" | "shared"; 
         return response.json();
       })
       .then((data) => {
-        if (!cancelled) setViewingMealRating(Number(data?.rating) >= 1 && Number(data?.rating) <= 5 ? Number(data.rating) : null);
+        if (!cancelled) setViewingMealRating(Number(data?.rating) >= 1 && Number(data?.rating) <= 10 ? Number(data.rating) : null);
       })
       .catch(() => {
         if (!cancelled) setViewingMealRating(null);
@@ -4738,7 +4738,7 @@ function DaySection({ day, sectionId, recipes, userSettings, allAvailableIngredi
             )}
             {ratingEntry?.recipeId && <div className="space-y-2">
               <p className="text-sm font-medium">Ocena posiłku (opcjonalnie)</p>
-              <div className="flex gap-1">{[1,2,3,4,5].map((rating) => <Button key={rating} type="button" size="icon" variant="ghost" disabled={isSavingRating} aria-label={`Oceń na ${rating}`} onClick={() => setSelectedRating(rating)}><Star className={cn("h-6 w-6", selectedRating !== null && rating <= selectedRating ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} /></Button>)}</div>
+              <div className="flex gap-1">{Array.from({ length: 10 }, (_, index) => index + 1).map((rating) => <Button key={rating} type="button" size="icon" variant="ghost" disabled={isSavingRating} aria-label={`Oceń na ${rating} na 10`} onClick={() => setSelectedRating(rating)}><Star className={cn("h-6 w-6", selectedRating !== null && rating <= selectedRating ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} /></Button>)}</div>
             </div>}
           </div>
           <DialogFooter className="sm:justify-between">
