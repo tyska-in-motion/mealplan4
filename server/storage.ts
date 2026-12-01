@@ -1401,54 +1401,37 @@ export class DatabaseStorage implements IStorage {
 
   async undoMealEntryConsumption(id: number): Promise<MealEntry | null> {
     return db.transaction(async (tx) => {
-      const [stateRow] = await tx.select().from(appState).where(eq(appState.key, "meal-entry-consumption-undo")).limit(1);
-      const snapshots = stateRow?.data && typeof stateRow.data === "object" ? stateRow.data as Record<string, any> : {};
-      const snapshot = snapshots[String(id)];
-
       const [current] = await tx.select().from(mealEntries).where(eq(mealEntries.id, id)).limit(1);
-      if (!current || !current.isEaten) throw new Error("Nie można cofnąć rozliczenia: wpis został już zmieniony.");
+      if (!current || !current.isEaten) {
+        throw new Error("Nie można cofnąć rozliczenia: wpis został już zmieniony.");
+      }
+
+      // A split meal represents only part of the original dish. Never undo it
+      // by toggling the flag, because its ingredients and leftover are separate.
       if (current.originalDishPercentage != null && Number(current.originalDishPercentage) < 100) {
         throw new Error("Cofnięcie jest dostępne tylko dla posiłków rozliczonych w całości.");
       }
 
-      // Full consumption only changes isEaten; it does not split or scale
-      // the meal. Therefore legacy full-consumption entries can be safely
-      // restored by clearing the flag even when they have no recipe identity.
-      // Partial-consumption entries are rejected above via originalDishPercentage.
-      if (!snapshot?.entry) {
-        const [restoredLegacyEntry] = await tx.update(mealEntries)
-          .set({ isEaten: false })
-          .where(eq(mealEntries.id, id))
-          .returning();
-        return restoredLegacyEntry ?? null;
-      }
-
-      if (snapshot.leftoverId != null) {
-        await tx.delete(mealEntryIngredients).where(eq(mealEntryIngredients.mealEntryId, Number(snapshot.leftoverId)));
-        await tx.delete(mealEntries).where(eq(mealEntries.id, Number(snapshot.leftoverId)));
-      }
-
-      const { id: _originalId, ...originalFields } = snapshot.entry;
+      // Consuming 100% does not alter meal fields or ingredient rows. Restore
+      // only the eaten flag; this works for both current and legacy entries and
+      // avoids replaying JSON snapshots containing serialized timestamp values.
       const [restored] = await tx.update(mealEntries)
-        .set(originalFields)
-        .where(eq(mealEntries.id, id))
+        .set({ isEaten: false })
+        .where(and(eq(mealEntries.id, id), eq(mealEntries.isEaten, true)))
         .returning();
-      await tx.delete(mealEntryIngredients).where(eq(mealEntryIngredients.mealEntryId, id));
-      if (Array.isArray(snapshot.ingredients) && snapshot.ingredients.length) {
-        await tx.insert(mealEntryIngredients).values(snapshot.ingredients.map((row: any) => ({
-          mealEntryId: id,
-          ingredientId: row.ingredientId,
-          amount: row.amount,
-          scalingType: row.scalingType || "LINEAR",
-        })));
+
+      if (!restored) {
+        throw new Error("Nie można cofnąć rozliczenia: wpis został już zmieniony.");
       }
 
+      // Remove only this entry's snapshot, preserving undo data for other meals.
       await tx.update(appState)
         .set({
           data: sql`COALESCE(${appState.data}, '{}'::jsonb) - ${String(id)}`,
           updatedAt: new Date(),
         })
         .where(eq(appState.key, "meal-entry-consumption-undo"));
+
       return restored;
     });
   }
