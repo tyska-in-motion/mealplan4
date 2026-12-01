@@ -4057,6 +4057,7 @@ function DaySection({ day, sectionId, recipes, userSettings, allAvailableIngredi
     event.preventDefault();
     event.stopPropagation();
     if (entry.isEaten) {
+      if (entry.originalDishPercentage != null && Number(entry.originalDishPercentage) < 100) return;
       void onToggleEaten({ id: entry.id, isEaten: false });
       return;
     }
@@ -4615,6 +4616,8 @@ function DaySection({ day, sectionId, recipes, userSettings, allAvailableIngredi
                                   type="button"
                                   onPointerDown={handleEatenButtonPointerDown}
                                   onClick={(event) => handleEatenButtonClick(event, entry)}
+                                  disabled={entry.isEaten && entry.originalDishPercentage != null && Number(entry.originalDishPercentage) < 100}
+                                  title={entry.isEaten && entry.originalDishPercentage != null && Number(entry.originalDishPercentage) < 100 ? "Nie można cofnąć rozliczenia części posiłku" : undefined}
                                   className={cn(
                                     "-mr-2 flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full transition-colors touch-manipulation active:bg-primary/10 sm:mr-0 sm:h-7 sm:w-7",
                                     entry.isEaten ? "bg-emerald-200 text-emerald-800 dark:bg-emerald-800 dark:text-emerald-50" : "text-muted-foreground hover:bg-muted"

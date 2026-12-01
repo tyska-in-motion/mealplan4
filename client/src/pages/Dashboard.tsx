@@ -63,6 +63,7 @@ export default function Dashboard() {
     event.preventDefault();
     event.stopPropagation();
     if (meal.isEaten) {
+      if (meal.originalDishPercentage != null && Number(meal.originalDishPercentage) < 100) return;
       void toggleEatenAsync({ id: meal.id, isEaten: false });
       return;
     }
@@ -1925,6 +1926,8 @@ export default function Dashboard() {
                             type="button"
                             onPointerDown={handleEatenButtonPointerDown}
                             onClick={(event) => handleEatenButtonClick(event, meal)}
+                            disabled={meal.isEaten && meal.originalDishPercentage != null && Number(meal.originalDishPercentage) < 100}
+                            title={meal.isEaten && meal.originalDishPercentage != null && Number(meal.originalDishPercentage) < 100 ? "Nie można cofnąć rozliczenia części posiłku" : undefined}
                             className={cn(
                               "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-300 touch-manipulation active:bg-primary/10",
                               meal.isEaten ? "text-primary" : "text-muted-foreground hover:text-primary/70"
