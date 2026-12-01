@@ -1407,6 +1407,9 @@ export class DatabaseStorage implements IStorage {
 
       const [current] = await tx.select().from(mealEntries).where(eq(mealEntries.id, id)).limit(1);
       if (!current || !current.isEaten) throw new Error("Nie można cofnąć rozliczenia: wpis został już zmieniony.");
+      if (current.originalDishPercentage != null && Number(current.originalDishPercentage) < 100) {
+        throw new Error("Cofnięcie jest dostępne tylko dla posiłków rozliczonych w całości.");
+      }
 
       // Backward compatibility for meals marked as eaten before undo snapshots
       // were introduced. Restore only entries that still retain their recipe
