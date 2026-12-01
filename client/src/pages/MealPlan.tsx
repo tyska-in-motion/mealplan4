@@ -4738,7 +4738,7 @@ function DaySection({ day, sectionId, recipes, userSettings, allAvailableIngredi
             )}
             {ratingEntry?.recipeId && <div className="space-y-2">
               <p className="text-sm font-medium">Ocena posiłku (opcjonalnie)</p>
-              <div className="flex gap-1">{Array.from({ length: 10 }, (_, index) => index + 1).map((rating) => <Button key={rating} type="button" size="icon" variant="ghost" disabled={isSavingRating} aria-label={`Oceń na ${rating} na 10`} onClick={() => setSelectedRating(rating)}><Star className={cn("h-6 w-6", selectedRating !== null && rating <= selectedRating ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} /></Button>)}</div>
+              <div className="grid grid-cols-5 gap-1">{Array.from({ length: 10 }, (_, index) => index + 1).map((rating) => <Button key={rating} type="button" size="icon" variant="ghost" className="h-9 w-9" disabled={isSavingRating} aria-label={`Oceń na ${rating} na 10`} onClick={() => setSelectedRating(rating)}><Star className={cn("h-6 w-6", selectedRating !== null && rating <= selectedRating ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} /></Button>)}</div>
             </div>}
           </div>
           <DialogFooter className="sm:justify-between">
