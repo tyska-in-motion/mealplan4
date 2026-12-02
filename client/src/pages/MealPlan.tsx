@@ -2279,8 +2279,30 @@ export default function MealPlan({ mode = "plan" }: { mode?: "plan" | "shared"; 
             onDuplicateEntry={duplicateMealEntry}
             touchMoveEntry={touchMoveEntry}
             setTouchMoveEntry={setTouchMoveEntry}
-            onViewRecipe={async (recipe: any) => setViewingRecipe(await fetchRecipeDetails(Number(recipe.id)))}
+            onViewRecipe={async (recipe: any) => {
+              setViewingRecipe(recipe);
+              try {
+                setViewingRecipe(await fetchRecipeDetails(Number(recipe.id)));
+              } catch (error) {
+                toast({ title: "Błąd", description: error instanceof Error ? error.message : "Nie udało się otworzyć przepisu.", variant: "destructive" });
+              }
+            }}
             onViewWholeRecipe={async (meal: any, relatedMeals: any[]) => {
+              // Render the day-plan data first; hydrate the full shared recipe
+              // in the background rather than making the user wait for all fetches.
+              const previewRecipe = meal?.recipe || {
+                id: meal?.recipeId || null,
+                name: meal?.customName || "Posiłek",
+                servings: Number(meal?.servings) || 1,
+                ingredients: meal?.ingredients || [],
+                instructions: [],
+              };
+              setViewingRecipe(previewRecipe);
+              setViewingMeal(meal);
+              setViewingServings(Number(meal?.servings) || undefined);
+              setIsSharedRecipeView(!!meal?.cookedBatchId);
+              setViewingSharedBatchId(Number(meal?.cookedBatchId) || null);
+
               const batchId = Number(meal?.cookedBatchId || meal?.cookedBatch?.id || 0);
               const sharedBatch = batchId > 0
                 ? sharedBatches.find((batch: any) => Number(batch?.id) === batchId)
@@ -2336,6 +2358,21 @@ export default function MealPlan({ mode = "plan" }: { mode?: "plan" | "shared"; 
             onViewPlannedRecipe={async (recipe: any, meal: any, options?: { shared?: boolean }) => {
               const servingsForView = Number(meal?.servings) || 1;
               const cookedBatchId = Number(meal?.cookedBatchId || meal?.cookedBatch?.id) || 0;
+
+              // Open with cached row data immediately, then replace it with the
+              // fully hydrated entry when the request completes.
+              const previewRecipe = recipe || meal?.recipe || {
+                id: meal?.recipeId || null,
+                name: meal?.customName || "Posiłek",
+                servings: servingsForView,
+                ingredients: meal?.ingredients || [],
+                instructions: [],
+              };
+              setViewingRecipe(previewRecipe);
+              setViewingMeal({ ...meal, servings: servingsForView });
+              setViewingServings(servingsForView);
+              setIsSharedRecipeView(!!options?.shared || cookedBatchId > 0);
+              setViewingSharedBatchId(cookedBatchId || null);
 
               if (options?.shared && meal?.sharedParticipantEntries) {
                 const [fullRecipe, fullEntryA, fullEntryB] = await Promise.all([
@@ -4723,7 +4760,7 @@ function DaySection({ day, sectionId, recipes, userSettings, allAvailableIngredi
       </Dialog>
 
       <Dialog open={!!ratingEntry} onOpenChange={(open) => { if (!open && !isSavingRating) setRatingEntry(null); }}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm" onOpenAutoFocus={(event) => event.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Ile posiłku zostało zjedzone?</DialogTitle>
             <DialogDescription>{ratingEntry?.recipe?.name || ratingEntry?.customName || "Posiłek"} · {ratingEntry?.person === "A" ? "Tysia" : "Mati"}</DialogDescription>
