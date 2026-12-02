@@ -1089,6 +1089,21 @@ export default function Dashboard() {
       return;
     }
 
+    // Show the available day-summary data immediately. Refresh richer recipe
+    // details in the background so the eye button never feels unresponsive.
+    const previewRecipe = meal.recipe || {
+      id: meal.recipeId || null,
+      name: meal.customName || "Posiłek",
+      servings: Number(meal.servings) || 1,
+      ingredients: meal.ingredients || [],
+      instructions: [],
+    };
+    setViewingRecipe(previewRecipe);
+    setViewingMeal(meal);
+    setViewingPlannedServings(undefined);
+    setDisableRecipeScaling(hasEditedMealIngredients(meal));
+    setUsePrecalculatedIngredientAmounts(Number(meal?.cookedBatchId || meal?.cookedBatch?.id) > 0);
+
     try {
       const fullMeal = await fetchMealEntryFull(Number(meal.id));
       const resolvedRecipe = fullMeal?.recipe || meal.recipe || {
@@ -1126,6 +1141,21 @@ export default function Dashboard() {
   };
 
   const openWholeRecipe = async (meal: any) => {
+    // Open a lightweight preview immediately; replace it with the complete
+    // shared-recipe calculation as soon as the background requests finish.
+    const previewRecipe = meal.recipe || {
+      id: meal.recipeId || null,
+      name: meal.customName || "Posiłek",
+      servings: Number(meal.servings) || 1,
+      ingredients: meal.ingredients || [],
+      instructions: [],
+    };
+    setViewingRecipe(previewRecipe);
+    setViewingMeal(meal);
+    setViewingPlannedServings(Number(meal.servings) || undefined);
+    setDisableRecipeScaling(true);
+    setUsePrecalculatedIngredientAmounts(true);
+
     const batchId = Number(meal.cookedBatchId || 0);
     if (batchId > 0) {
       const sharedBatch = sharedBatches.find((batch: any) => Number(batch?.id) === batchId);
@@ -2161,7 +2191,7 @@ export default function Dashboard() {
       </div>
 
       <Dialog open={!!ratingMeal} onOpenChange={(open) => { if (!open && !isSavingMealRating) setRatingMeal(null); }}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm" onOpenAutoFocus={(event) => event.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Ile posiłku zostało zjedzone?</DialogTitle>
             <DialogDescription>{ratingMeal?.recipe?.name || ratingMeal?.customName || "Posiłek"} · {ratingMeal?.person === "A" ? "Tysia" : "Mati"}</DialogDescription>
